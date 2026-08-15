@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shipment Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<!-- EmailJS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<style>
+  :root{
+    --ink:#12181F;
+    --paper:#F0EAD8;
+    --paper-line:#DCD3B8;
+    --steel:#45566B;
+    --steel-soft:#7C8B9C;
+    --amber:#C98A2C;
+    --amber-soft:#F3E1BE;
+    --moss:#4C6B4F;
+    --moss-soft:#DCE7DA;
+    --rust:#9C4A2F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:14px;
+    padding-bottom:22px;
+    border-bottom:1px solid #2A333F;
+    margin-bottom:28px;
+  }
+  .brand-solo{
+    text-align:center;
+    padding-bottom:0;
+    margin-bottom:0;
+    border-bottom:none;
+    display:block;
+  }
+  #searchView{
+    min-height:70vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:40px 0;
+  }
+  #searchView h1{
+    margin-bottom:8px;
+  }
+  #searchView .sub{
+    margin-bottom:32px;
+  }
+  .search-row{
+    display:flex;
+    width:100%;
+    max-width:420px;
+    gap:8px;
+  }
+  .search-row input{
+    flex:1;
+    background:var(--paper);
+    color:var(--ink);
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+    padding:12px 14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    outline:none;
+  }
+  .search-row input::placeholder{
+    color:var(--steel-soft);
+    font-family:'IBM Plex Sans', sans-serif;
+  }
+  .search-row input:focus{
+    border-color:var(--amber);
+  }
+  .search-row button{
+    background:var(--amber);
+    color:#3A2708;
+    border:none;
+    border-radius:4px;
+    padding:0 20px;
+    font-family:'Oswald', sans-serif;
+    font-weight:500;
+    font-size:14px;
+    letter-spacing:0.02em;
+    cursor:pointer;
+  }
+  .search-row button:hover{
+    background:#DB9C3B;
+  }
+  .search-error{
+    color:#E0937A;
+    font-size:12px;
+    margin-top:10px;
+    min-height:16px;
+  }
+  .hint{
+    font-size:11px;
+    color:#3A4452;
+    margin-top:18px;
+  }
+  #resultView{display:none;}
+  #clearanceView{display:none;}
+  .track-again{
+    background:none;
+    border:none;
+    color:var(--steel-soft);
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:12px;
+    cursor:pointer;
+    padding:0;
+    text-decoration:underline;
+    text-underline-offset:2px;
+  }
+  .track-again:hover{color:var(--paper);}
+  .cta-row{
+    margin-top:22px;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .btn-primary{
+    background:var(--amber);
+    color:#3A2708;
+    border:none;
+    border-radius:4px;
+    padding:11px 20px;
+    font-family:'Oswald', sans-serif;
+    font-weight:500;
+    font-size:14px;
+    letter-spacing:0.02em;
+    cursor:pointer;
+  }
+  .btn-primary:hover{background:#DB9C3B;}
+  .field{
+    margin-bottom:14px;
+  }
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--steel);
+    margin-bottom:5px;
+    font-weight:500;
+  }
+  .field input, .field select{
+    width:100%;
+    background:#fff;
+    color:var(--ink);
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+    padding:10px 12px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14px;
+    outline:none;
+  }
+  .field input:focus, .field select:focus{border-color:var(--amber);}
+  .field-error{
+    font-size:11px;
+    color:var(--rust);
+    margin-top:4px;
+    display:none;
+  }
+  .field.invalid input, .field.invalid select{border-color:var(--rust);}
+  .field.invalid .field-error{display:block;}
+  .field-row{
+    display:flex;
+    gap:12px;
+  }
+  .field-row .field{flex:1;}
+  .duty-summary{
+    background:var(--paper);
+    border-radius:6px;
+    padding:18px 20px;
+    margin-bottom:22px;
+  }
+  .duty-summary .kv{
+    display:flex;
+    justify-content:space-between;
+    font-size:14px;
+    padding:6px 0;
+    color:var(--ink);
+  }
+  .duty-summary .kv.total{
+    border-top:1px solid var(--paper-line);
+    margin-top:6px;
+    padding-top:12px;
+    font-weight:500;
+  }
+  .duty-note{
+    font-size:12px;
+    color:var(--steel-soft);
+    margin-top:10px;
+    line-height:1.5;
+  }
+  .brand{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    font-size:15px;
+    color:var(--steel-soft);
+  }
+  .brand span{color:var(--paper);}
+  .tracking-box{
+    background:var(--paper);
+    color:var(--ink);
+    border:1px dashed var(--rust);
+    border-radius:4px;
+    padding:10px 16px;
+  }
+  .tracking-box .label{
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin-bottom:2px;
+  }
+  .tracking-box .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:18px;
+    font-weight:500;
+    letter-spacing:0.03em;
+  }
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:500;
+    font-size:clamp(24px,5vw,32px);
+    margin:0 0 6px;
+    letter-spacing:0.01em;
+  }
+  .sub{
+    color:var(--steel-soft);
+    font-size:14px;
+    margin:0 0 34px;
+    line-height:1.5;
+  }
+  .timeline{
+    position:relative;
+    margin:0 0 30px;
+  }
+  .step{
+    position:relative;
+    display:flex;
+    gap:16px;
+    padding-bottom:26px;
+  }
+  .step:last-child{padding-bottom:0;}
+  .step .rail{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    width:20px;
+    flex-shrink:0;
+  }
+  .dot{
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    background:var(--moss);
+    border:2px solid var(--moss);
+    z-index:1;
+    flex-shrink:0;
+  }
+  .step.pending .dot{
+    background:transparent;
+    border-color:#3A4452;
+  }
+  .step.current .dot{
+    background:var(--amber);
+    border-color:var(--amber);
+    box-shadow:0 0 0 4px rgba(201,138,44,0.22);
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 4px rgba(201,138,44,0.22);}
+    50%{box-shadow:0 0 0 7px rgba(201,138,44,0.10);}
+  }
+  .line{
+    width:2px;
+    flex:1;
+    background:#2A333F;
+    margin-top:2px;
+  }
+  .step.done .line{background:var(--moss);}
+  .content{padding-top:-2px;flex:1;}
+  .step-title{
+    font-family:'Oswald', sans-serif;
+    font-weight:500;
+    font-size:16px;
+    letter-spacing:0.01em;
+    margin:0 0 3px;
+  }
+  .step.pending .step-title{color:var(--steel-soft);}
+  .step-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--steel-soft);
+  }
+  .tag{
+    display:inline-block;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:2px 8px;
+    border-radius:3px;
+    margin-left:8px;
+    vertical-align:middle;
+    position:relative;
+    top:-1px;
+  }
+  .tag.now{background:var(--amber-soft);color:#5E3F14;}
+  .stamp{
+    position:absolute;
+    right:0;
+    top:-6px;
+    width:76px;
+    height:76px;
+    border:2.5px solid var(--rust);
+    border-radius:50%;
+    color:var(--rust);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:9px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    line-height:1.25;
+    transform:rotate(-9deg);
+    opacity:0.9;
+  }
+  .status-card{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:6px;
+    padding:22px 22px;
+    margin-top:6px;
+  }
+  .status-card .head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .status-dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--amber);
+    flex-shrink:0;
+  }
+  .status-card h2{
+    font-family:'Oswald', sans-serif;
+    font-weight:500;
+    font-size:17px;
+    margin:0;
+  }
+  .status-card p{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--steel);
+    margin:0 0 10px;
+  }
+  .status-card p:last-child{margin-bottom:0;}
+  .status-card .divider{
+    height:1px;
+    background:var(--paper-line);
+    margin:14px 0;
+  }
+  .kv{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    padding:5px 0;
+  }
+  .kv .k{color:var(--steel);}
+  .kv .v{font-family:'IBM Plex Mono', monospace;font-weight:500;}
+  footer{
+    margin-top:34px;
+    font-size:11px;
+    color:#3A4452;
+    text-align:center;
+  }
+  @media (max-width:480px){
+    header{flex-direction:column;align-items:flex-start;}
+    .stamp{position:static;transform:rotate(-6deg);margin:10px 0 0;}
+  }
+
+  /* Payment styles */
+  .payment-section {
+    margin-top: 1.5rem;
+    background: #f8fafc;
+    border-radius: 1.8rem;
+    padding: 1.5rem 1.8rem;
+    border: 1px solid #eef2f6;
+  }
+  .payment-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: #0f172a;
+    margin-bottom: 1.2rem;
+  }
+  .payment-options {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .option-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 1.2rem;
+    background: white;
+    border-radius: 60px;
+    border: 1px solid #e9edf2;
+    transition: all 0.1s;
+  }
+  .option-item.disabled {
+    opacity: 0.5;
+    filter: grayscale(0.6);
+    pointer-events: none;
+    cursor: default;
+    background: #f1f4f9;
+  }
+  .option-item.disabled .badge {
+    background: #d1d9e6;
+    color: #334155;
+    font-size: 0.65rem;
+    padding: 0.15rem 0.8rem;
+    border-radius: 40px;
+    font-weight: 500;
+  }
+  .option-item.crypto-active {
+    background: #f0f7ff;
+    border-color: #3b82f6;
+    pointer-events: auto;
+    opacity: 1;
+    filter: none;
+    flex-wrap: wrap;
+  }
+  .option-item .label {
+    font-weight: 500;
+    color: #1e293b;
+    flex: 1;
+  }
+  .crypto-btn {
+    background: #2563eb;
+    border: none;
+    color: white;
+    padding: 0.4rem 1.2rem;
+    border-radius: 60px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+  .crypto-btn:hover {
+    background: #1d4ed8;
+    transform: scale(1.02);
+  }
+  .crypto-btn:active {
+    transform: scale(0.96);
+  }
+  #btcAddressContainer {
+    display: none;
+    margin-top: 0.3rem;
+    padding: 0.8rem 1.2rem;
+    background: #0f172a;
+    border-radius: 60px;
+    color: #e2e8f0;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    word-break: break-all;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  #btcAddressContainer.show {
+    display: flex;
+  }
+  #copyBtcBtn {
+    background: #2d3748;
+    border: none;
+    color: white;
+    padding: 0.25rem 1rem;
+    border-radius: 40px;
+    cursor: pointer;
+    font-size: 0.7rem;
+    margin-left: auto;
+    white-space: nowrap;
+    transition: 0.1s;
+  }
+  #copyBtcBtn:hover {
+    background: #4a5568;
+  }
+  .paid-btn {
+    background: #16a34a;
+    border: none;
+    color: white;
+    padding: 0.6rem 2rem;
+    border-radius: 60px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .paid-btn:hover {
+    background: #15803d;
+    transform: scale(1.02);
+  }
+  .paid-btn:active {
+    transform: scale(0.96);
+  }
+  .paid-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .processing-status {
+    color: #2563eb;
+    font-weight: 500;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .payment-placeholder {
+    display: none;
+  }
+  .email-status {
+    font-size: 11px;
+    margin-top: 8px;
+    min-height: 16px;
+  }
+  .email-status.success { color: #4CAF50; }
+  .email-status.error { color: #E0937A; }
+  
+  /* Saved indicator */
+  .saved-badge {
+    display: inline-block;
+    font-size: 10px;
+    background: #4CAF50;
+    color: white;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .auto-save-note {
+    font-size: 11px;
+    color: var(--steel-soft);
+    margin-top: 6px;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="searchView">
+    <div class="brand" style="margin-bottom:26px;">Parcel <span>Tracker</span></div>
+    <h1>Track your shipment</h1>
+    <p class="sub">Enter your tracking number to see its current status.</p>
+    <div class="search-row">
+      <input type="text" id="trackingInput" placeholder="e.g. PT-4F82-K9QZ" autocomplete="off">
+      <button id="trackBtn">Track</button>
+    </div>
+    <div class="search-error" id="searchError"></div>
+    <div class="hint">Tracking numbers look like PT-XXXX-XXXX</div>
+    <div class="email-status" id="emailStatus"></div>
+  </div>
+
+  <div id="resultView">
+    <header>
+      <div class="brand">Parcel <span>Tracker</span></div>
+      <div class="tracking-box">
+        <div class="label">Tracking number</div>
+        <div class="num" id="trackingNum">—</div>
+      </div>
+    </header>
+
+    <h1>Your shipment is at the border</h1>
+    <p class="sub">It has cleared processing and shipping and is now waiting at the customs facility. This page updates automatically once it moves again — no action is needed from you right now.</p>
+
+    <div class="timeline" id="timeline"></div>
+
+    <div class="status-card">
+      <div class="head">
+        <div class="status-dot"></div>
+        <h2>At customs facility</h2>
+      </div>
+      <p>Your parcel is checked in and queued for customs review at the border facility. Clearance timing depends on the customs office and isn't something we can speed up from here.</p>
+      <div class="divider"></div>
+      <div class="kv"><span class="k">Current location</span><span class="v">Border facility</span></div>
+      <div class="kv"><span class="k">Status</span><span class="v">Awaiting clearance</span></div>
+      <div class="kv"><span class="k">Next step</span><span class="v">Customs release → out for delivery</span></div>
+      <div class="cta-row">
+        <button class="btn-primary" id="goToClearance">Enter delivery details</button>
+      </div>
+    </div>
+
+    <footer>
+      <button class="track-again" id="trackAgain">Track a different package</button>
+    </footer>
+  </div>
+
+  <div id="clearanceView">
+    <header>
+      <div class="brand">Parcel <span>Tracker</span></div>
+      <div class="tracking-box">
+        <div class="label">Tracking number</div>
+        <div class="num" id="trackingNumClearance">—</div>
+      </div>
+    </header>
+
+    <h1>Delivery details and customs duty</h1>
+    <p class="sub">Provide the address this parcel should be delivered to, and settle the customs duty owed on it. It'll be released for delivery once clearance is confirmed.</p>
+
+    <div class="duty-summary">
+      <div class="kv"><span>Tax</span><span id="taxAmount">—</span></div>
+      <div class="kv"><span>Shipping fee</span><span id="handlingAmount">—</span></div>
+      <div class="kv"><span>Clearance and Customs duty</span><span id="dutyAmount">—</span></div>
+      <div class="kv"><span>Delay</span><span id="shippingAmount">—</span></div>
+      <div class="kv total"><span>Total due</span><span id="dutyTotal">—</span></div>
+      <div class="duty-note">This is the duty assessed on this shipment by customs. No other charges apply.</div>
+    </div>
+
+    <form id="clearanceForm" novalidate>
+      <div class="field" data-field="fullName">
+        <label for="fullName">Full name</label>
+        <input type="text" id="fullName" placeholder="Jane Doe">
+        <div class="field-error">Enter the recipient's full name.</div>
+      </div>
+      <div class="field" data-field="phone">
+        <label for="phone">Phone number</label>
+        <input type="tel" id="phone" placeholder="080 0000 0000">
+        <div class="field-error">Enter a phone number we can reach you on.</div>
+      </div>
+      <div class="field" data-field="address1">
+        <label for="address1">Delivery address</label>
+        <input type="text" id="address1" placeholder="Street address">
+        <div class="field-error">Enter a delivery address.</div>
+      </div>
+      <div class="field-row">
+        <div class="field" data-field="city">
+          <label for="city">City</label>
+          <input type="text" id="city" placeholder="City">
+          <div class="field-error">Enter a city.</div>
+        </div>
+        <div class="field" data-field="state">
+          <label for="state">State / region</label>
+          <input type="text" id="state" placeholder="State">
+          <div class="field-error">Enter a state or region.</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field" data-field="postal">
+          <label for="postal">Postal code</label>
+          <input type="text" id="postal" placeholder="Postal code">
+          <div class="field-error">Enter a postal code.</div>
+        </div>
+        <div class="field" data-field="country">
+          <label for="country">Country</label>
+          <input type="text" id="country" placeholder="Country">
+          <div class="field-error">Enter a country.</div>
+        </div>
+      </div>
+
+      <div class="payment-section">
+        <h3>
+          <i class="fas fa-credit-card"></i> Payment methods
+          <span class="saved-badge" id="paymentSavedBadge" style="display:none;">
+            <i class="fas fa-check"></i> Saved
+          </span>
+        </h3>
+        <div class="payment-options">
+          <div class="option-item disabled">
+            <i class="fas fa-university"></i>
+            <span class="label">Bank transfer</span>
+            <span class="badge">unavailable</span>
+          </div>
+          <div class="option-item disabled">
+            <i class="fas fa-wallet"></i>
+            <span class="label">Other payment options</span>
+            <span class="badge">location restricted</span>
+          </div>
+          <div class="option-item crypto-active">
+            <i class="fab fa-bitcoin" style="color: #f7931a;"></i>
+            <span class="label">Pay with Bitcoin (BTC)</span>
+            <button class="crypto-btn" id="generateBtcBtn">
+              <i class="fas fa-sync-alt"></i> Generate address
+            </button>
+          </div>
+          <div id="btcAddressContainer" style="display: none; margin-top: 0.5rem; padding: 0.8rem 1.2rem; background: #0f172a; border-radius: 60px; color: #e2e8f0; font-family: 'Courier New', monospace; font-size: 0.9rem; word-break: break-all; align-items: center; gap: 0.8rem;">
+            <i class="fab fa-bitcoin" style="color: #f7931a; font-size: 1.2rem;"></i>
+            <span id="btcAddressDisplay">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</span>
+            <button id="copyBtcBtn" style="background: #2d3748; border: none; color: white; padding: 0.3rem 0.9rem; border-radius: 40px; cursor: pointer; font-size: 0.7rem; margin-left: auto;">Copy</button>
+          </div>
+          <div style="margin-top: 0.8rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <button id="paidBtn" class="paid-btn">
+              <i class="fas fa-check-circle"></i> I've paid
+            </button>
+            <div id="processingStatus" class="processing-status" style="display: none;">
+              <i class="fas fa-spinner fa-spin"></i> Processing payment...
+            </div>
+          </div>
+        </div>
+        <div style="margin-top: 1.5rem; font-size: 0.75rem; color: #64748b; border-top: 1px dashed #d1d9e6; padding-top: 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">
+          <span><i class="fas fa-lock" style="margin-right: 0.3rem;"></i> Secure connection</span>
+          <span><i class="fas fa-clock"></i> BTC address expires after use</span>
+        </div>
+        <div class="auto-save-note">
+          <i class="fas fa-info-circle"></i> All data is automatically saved in your browser and restored on reload.
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button type="submit" class="btn-primary">Save details</button>
+      </div>
+    </form>
+
+    <footer>
+      <button class="track-again" id="backToStatus">Back to tracking status</button>
+    </footer>
+  </div>
+
+</div>
+
+<script>
+// ============================================
+// EMAILJS CONFIGURATION - REPLACE WITH YOUR KEYS
+// ============================================
+const EMAILJS_CONFIG = {
+  PUBLIC_KEY: 'YOUR_EMAILJS_PUBLIC_KEY',
+  SERVICE_ID: 'YOUR_EMAILJS_SERVICE_ID',
+  TEMPLATE_ID: 'YOUR_EMAILJS_TEMPLATE_ID',
+  TO_EMAIL: ''
+};
+
+// Initialize EmailJS
+(function() {
+  try {
+    emailjs.init(EMAILJS_CONFIG.PUBLIC_KEY);
+    console.log('✅ EmailJS initialized');
+  } catch (e) {
+    console.warn('EmailJS init warning:', e.message);
+  }
+})();
+
+// ============================================
+// LOCALSTORAGE HELPERS
+// ============================================
+const STORAGE_KEY = 'parcel_tracker_data';
+
+function saveToLocalStorage(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
+  } catch (e) {
+    console.warn('Failed to save to localStorage:', e);
+    return false;
+  }
+}
+
+function loadFromLocalStorage() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch (e) {
+    console.warn('Failed to load from localStorage:', e);
+    return null;
+  }
+}
+
+function clearLocalStorage() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    return true;
+  } catch (e) {
+    console.warn('Failed to clear localStorage:', e);
+    return false;
+  }
+}
+
+// ============================================
+// TRACKING LOGIC
+// ============================================
+const steps = [
+  { title:'Order placed', meta:'Confirmed with carrier', state:'done' },
+  { title:'Order confirmed', meta:'Payment and details verified', state:'done' },
+  { title:'Processed', meta:'Packed and labeled', state:'done' },
+  { title:'Shipped', meta:'Departed origin facility', state:'done' },
+  { title:'Arrived at border facility', meta:'Held for customs review', state:'current' },
+  { title:'Customs clearance & delivery', meta:'Pending — updates once cleared', state:'pending' }
+];
+
+function daysAgo(n){
+  const d = new Date();
+  d.setDate(d.getDate()-n);
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+
+function renderTimeline(){
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+  steps.forEach((s,i)=>{
+    const stepEl = document.createElement('div');
+    stepEl.className = 'step ' + s.state;
+
+    const rail = document.createElement('div');
+    rail.className = 'rail';
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    rail.appendChild(dot);
+    if(i < steps.length-1){
+      const line = document.createElement('div');
+      line.className = 'line';
+      rail.appendChild(line);
+    }
+
+    const content = document.createElement('div');
+    content.className = 'content';
+    content.style.position = 'relative';
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'step-title';
+    titleRow.textContent = s.title;
+    if(s.state === 'current'){
+      const tag = document.createElement('span');
+      tag.className = 'tag now';
+      tag.textContent = 'Now';
+      titleRow.appendChild(tag);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'step-meta';
+    meta.textContent = s.state === 'pending' ? s.meta : (daysAgo(steps.length-1-i) + ' · ' + s.meta);
+
+    content.appendChild(titleRow);
+    content.appendChild(meta);
+
+    if(s.state === 'current'){
+      const stamp = document.createElement('div');
+      stamp.className = 'stamp';
+      stamp.textContent = 'Held at customs';
+      content.appendChild(stamp);
+    }
+
+    stepEl.appendChild(rail);
+    stepEl.appendChild(content);
+    timeline.appendChild(stepEl);
+  });
+}
+
+const searchView = document.getElementById('searchView');
+const resultView = document.getElementById('resultView');
+const clearanceView = document.getElementById('clearanceView');
+const trackingInput = document.getElementById('trackingInput');
+const searchError = document.getElementById('searchError');
+const emailStatus = document.getElementById('emailStatus');
+const VALID_TRACKING_NUMBER = 'PT-4F82-K9QZ';
+const CUSTOMS_DUTY = 450.00;
+const TOTAL_DUTY = 2000.00;
+
+function formatCurrency(n){
+  return '$' + n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function showResult(number){
+  document.getElementById('trackingNum').textContent = number;
+  renderTimeline();
+  searchView.style.display = 'none';
+  resultView.style.display = 'block';
+}
+
+function setEmailStatus(message, type) {
+  emailStatus.textContent = message;
+  emailStatus.className = 'email-status ' + (type || '');
+}
+
+// ============================================
+// SEND EMAIL WITH EMAILJS
+// ============================================
+async function sendTrackingNotification(trackingNumber) {
+  try {
+    setEmailStatus('📧 Sending notification...', '');
+    
+    const templateParams = {
+      to_email: EMAILJS_CONFIG.TO_EMAIL,
+      tracking_number: trackingNumber,
+      timestamp: new Date().toLocaleString('en-US', {
+        dateStyle: 'full',
+        timeStyle: 'medium'
+      }),
+      user_ip: '—',
+      user_agent: navigator.userAgent || '—'
+    };
+
+    const response = await emailjs.send(
+      EMAILJS_CONFIG.SERVICE_ID,
+      EMAILJS_CONFIG.TEMPLATE_ID,
+      templateParams
+    );
+    
+    console.log('✅ Email sent successfully:', response);
+    setEmailStatus('✅ Notification sent', 'success');
+    
+    setTimeout(() => {
+      emailStatus.textContent = '';
+      emailStatus.className = 'email-status';
+    }, 5000);
+    
+  } catch (error) {
+    console.error('❌ Email error:', error);
+    setEmailStatus('⚠️ Could not send email. Please try again.', 'error');
+  }
+}
+
+// ============================================
+// TRACK ATTEMPT
+// ============================================
+function attemptTrack(){
+  const value = trackingInput.value.trim();
+  if(!value){
+    searchError.textContent = 'Enter a tracking number first.';
+    return;
+  }
+  if(value.toUpperCase() !== VALID_TRACKING_NUMBER){
+    searchError.textContent = "We couldn't find a shipment with that tracking number.";
+    return;
+  }
+  searchError.textContent = '';
+  
+  sendTrackingNotification(value.toUpperCase());
+  showResult(value.toUpperCase());
+}
+
+// ============================================
+// PAYMENT SECTION WITH LOCALSTORAGE
+// ============================================
+(function() {
+  const generateBtn = document.getElementById('generateBtcBtn');
+  const btcContainer = document.getElementById('btcAddressContainer');
+  const btcDisplay = document.getElementById('btcAddressDisplay');
+  const copyBtn = document.getElementById('copyBtcBtn');
+  const paidBtn = document.getElementById('paidBtn');
+  const processingStatus = document.getElementById('processingStatus');
+  const savedBadge = document.getElementById('paymentSavedBadge');
+
+  const HARDCODED_ADDRESS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+
+  // Load saved state from localStorage
+  function loadPaymentState() {
+    const saved = loadFromLocalStorage();
+    if (saved && saved.payment) {
+      const p = saved.payment;
+      
+      // Restore BTC address visibility
+      if (p.addressGenerated) {
+        btcDisplay.textContent = HARDCODED_ADDRESS;
+        btcContainer.classList.add('show');
+        btcContainer.style.display = 'flex';
+        generateBtn.innerHTML = '<i class="fas fa-check"></i> Generated';
+      }
+      
+      // Restore payment status
+      if (p.isProcessing) {
+        paidBtn.disabled = true;
+        paidBtn.innerHTML = '<i class="fas fa-clock"></i> Processing';
+        processingStatus.style.display = 'inline-flex';
+        savedBadge.style.display = 'inline-block';
+      } else if (p.isPaid) {
+        paidBtn.disabled = true;
+        paidBtn.innerHTML = '<i class="fas fa-check-circle"></i> Paid ✓';
+        savedBadge.style.display = 'inline-block';
+      }
+      
+      return p;
+    }
+    return null;
+  }
+
+  // Save payment state
+  function savePaymentState(state) {
+    const existing = loadFromLocalStorage() || {};
+    existing.payment = {
+      addressGenerated: state.addressGenerated || false,
+      isProcessing: state.isProcessing || false,
+      isPaid: state.isPaid || false,
+      timestamp: new Date().toISOString()
+    };
+    saveToLocalStorage(existing);
+    
+    // Show saved badge briefly
+    if (state.addressGenerated || state.isProcessing || state.isPaid) {
+      savedBadge.style.display = 'inline-block';
+    }
+  }
+
+  // Reset payment state
+  function resetPaymentState() {
+    const existing = loadFromLocalStorage() || {};
+    delete existing.payment;
+    saveToLocalStorage(existing);
+    savedBadge.style.display = 'none';
+  }
+
+  // Generate address
+  if (generateBtn) {
+    generateBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      btcDisplay.textContent = HARDCODED_ADDRESS;
+      btcContainer.classList.add('show');
+      btcContainer.style.display = 'flex';
+      generateBtn.innerHTML = '<i class="fas fa-check"></i> Generated';
+      
+      // Save state
+      savePaymentState({ addressGenerated: true, isProcessing: false, isPaid: false });
+      
+      setTimeout(() => {
+        generateBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Generate address';
+      }, 1500);
+      
+      resetPaymentStatus();
+    });
+  }
+
+  // Copy address
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const address = btcDisplay.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(address).then(() => {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+        }).catch(() => fallbackCopy(address));
+      } else {
+        fallbackCopy(address);
+      }
+    });
+  }
+
+  function fallbackCopy(text) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-9999px';
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+    } catch (err) {
+      alert('Could not copy address. Please select and copy manually.');
+    }
+    document.body.removeChild(textArea);
+  }
+
+  function resetPaymentStatus() {
+    processingStatus.style.display = 'none';
+    paidBtn.disabled = false;
+    paidBtn.innerHTML = '<i class="fas fa-check-circle"></i> I\'ve paid';
+  }
+
+  // Paid button
+  if (paidBtn) {
+    paidBtn.addEventListener('click', function() {
+      if (!btcContainer.classList.contains('show') || btcContainer.style.display === 'none') {
+        alert('Please generate a Bitcoin address first.');
+        return;
+      }
+
+      paidBtn.disabled = true;
+      paidBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Waiting...';
+      processingStatus.style.display = 'inline-flex';
+      
+      // Save processing state
+      savePaymentState({ addressGenerated: true, isProcessing: true, isPaid: false });
+
+      setTimeout(() => {
+        paidBtn.innerHTML = '<i class="fas fa-clock"></i> Processing';
+        // Keep processing state saved
+        savePaymentState({ addressGenerated: true, isProcessing: true, isPaid: false });
+      }, 3000);
+    });
+  }
+
+  // Load saved state on page load
+  const savedPayment = loadPaymentState();
+  if (savedPayment && savedPayment.isProcessing) {
+    // Already restored above
+  }
+
+  // Expose reset function for form submission
+  window.resetPaymentState = resetPaymentState;
+})();
+
+// ============================================
+// FORM DATA WITH LOCALSTORAGE
+// ============================================
+function saveFormData() {
+  const formData = {
+    fullName: document.getElementById('fullName').value,
+    phone: document.getElementById('phone').value,
+    address1: document.getElementById('address1').value,
+    city: document.getElementById('city').value,
+    state: document.getElementById('state').value,
+    postal: document.getElementById('postal').value,
+    country: document.getElementById('country').value,
+    timestamp: new Date().toISOString()
+  };
+  
+  const existing = loadFromLocalStorage() || {};
+  existing.formData = formData;
+  saveToLocalStorage(existing);
+}
+
+function loadFormData() {
+  const saved = loadFromLocalStorage();
+  if (saved && saved.formData) {
+    const f = saved.formData;
+    document.getElementById('fullName').value = f.fullName || '';
+    document.getElementById('phone').value = f.phone || '';
+    document.getElementById('address1').value = f.address1 || '';
+    document.getElementById('city').value = f.city || '';
+    document.getElementById('state').value = f.state || '';
+    document.getElementById('postal').value = f.postal || '';
+    document.getElementById('country').value = f.country || '';
+  }
+}
+
+// Auto-save form data on input
+document.querySelectorAll('#clearanceForm input').forEach(input => {
+  input.addEventListener('input', saveFormData);
+  input.addEventListener('change', saveFormData);
+});
+
+// ============================================
+// EVENT LISTENERS
+// ============================================
+document.getElementById('trackBtn').addEventListener('click', attemptTrack);
+trackingInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') attemptTrack();
+});
+trackingInput.addEventListener('input', ()=>{
+  if(searchError.textContent) searchError.textContent = '';
+});
+
+document.getElementById('trackAgain').addEventListener('click', ()=>{
+  resultView.style.display = 'none';
+  searchView.style.display = 'flex';
+  trackingInput.value = '';
+  trackingInput.focus();
+});
+
+document.getElementById('goToClearance').addEventListener('click', ()=>{
+  const trackingNum = document.getElementById('trackingNum').textContent;
+  document.getElementById('trackingNumClearance').textContent = trackingNum;
+  document.getElementById('dutyAmount').textContent = formatCurrency(CUSTOMS_DUTY);
+  document.getElementById('taxAmount').textContent = formatCurrency(0);
+  document.getElementById('handlingAmount').textContent = formatCurrency(0);
+  document.getElementById('shippingAmount').textContent = formatCurrency(0);
+  document.getElementById('dutyTotal').textContent = formatCurrency(TOTAL_DUTY);
+  resultView.style.display = 'none';
+  clearanceView.style.display = 'block';
+  
+  // Load saved form data
+  loadFormData();
+});
+
+document.getElementById('backToStatus').addEventListener('click', ()=>{
+  clearanceView.style.display = 'none';
+  resultView.style.display = 'block';
+});
+
+// ============================================
+// CLEARANCE FORM VALIDATION & SAVE
+// ============================================
+const requiredFields = ['fullName','phone','address1','city','state','postal','country'];
+
+document.getElementById('clearanceForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  let valid = true;
+  requiredFields.forEach(id=>{
+    const input = document.getElementById(id);
+    const field = input.closest('.field');
+    if(!input.value.trim()){
+      field.classList.add('invalid');
+      valid = false;
+    } else {
+      field.classList.remove('invalid');
+    }
+  });
+  if(!valid) return;
+  
+  // Save form data
+  saveFormData();
+});
+
+requiredFields.forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{
+    document.getElementById(id).closest('.field').classList.remove('invalid');
+  });
+});
+
+// ============================================
+// PAGE LOAD - RESTORE VIEW STATE
+// ============================================
+function restoreViewState() {
+  const saved = loadFromLocalStorage();
+  if (saved) {
+    // If there's form data, show the clearance view
+    if (saved.formData && Object.values(saved.formData).some(v => v)) {
+      // Check if we should be on clearance view
+      // We'll just load the data when user navigates there
+    }
+  }
+}
+
+// Load saved data on page load
+restoreViewState();
+
+console.log('📦 Parcel Tracker with localStorage persistence loaded');
+console.log('💾 Data is automatically saved in your browser');
+</script>
+</body>
+</html>
